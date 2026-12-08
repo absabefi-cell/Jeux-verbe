@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verbes codés V1.0</title>
+<style>
+*{box-sizing:border-box}body{font:16px system-ui,sans-serif;background:#eef2f7;color:#17243a;margin:0;padding:16px}main{max-width:650px;margin:auto;background:white;padding:18px;border-radius:16px}h1{font-size:25px;margin:0 0 8px}p{color:#526178}.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}select,button{font:inherit;padding:10px;border:1px solid #b9c5d5;border-radius:8px}button{background:#174d91;color:white;cursor:pointer}button.secondary{background:white;color:#174d91}.word{margin:14px 0;display:grid;gap:4px}.line{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px}.code,input{width:100%;min-width:0;height:44px;text-align:center;font:bold 20px system-ui;border:1px solid #aab8cb;border-radius:5px}.code{display:grid;place-items:center;background:#dce8f8}input{background:white;text-transform:uppercase;padding:0;color:#17243a}input.ok{background:#d8f4df;border-color:#278343}input.bad{background:#ffe1e1;border-color:#b83b3b}input:focus{outline:2px solid #174d91}#score{font-weight:bold;min-height:24px}
+</style>
+</head>
+<body><main>
+<h1>Verbes codés V1.0</h1><p>Retrouvez les verbes à l'infinitif. Une lettre par case, sans accents.</p>
+<div class="controls"><label>Lettres <select id="length"><option>4</option><option>5</option><option selected>6</option><option>7</option><option>8</option></select></label><label>Lignes <select id="rows"><option>3</option><option>4</option><option selected>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></label><button id="new">Nouvelle grille</button></div>
+<div id="grid"></div><div class="controls"><button id="check">Vérifier</button><button class="secondary" id="clear">Effacer</button><button class="secondary" id="solution">Solution</button></div><p id="score" role="status"></p>
+</main><script>
+const dictionnaire = `agir aller dire lire voir rire unir oser user nier tuer lier jouer aimer aider laver tirer payer poser jeter voler noter durer crier prier finir salir punir bâtir tenir venir boire cuire vivre écrire manger parler partir dormir courir tomber monter rester sortir rendre vendre prêter sauter penser garder porter lancer couper placer danser nager lever rouler fermer ouvrir suivre servir sentir mentir offrir perdre tordre battre mettre chanter marcher chercher regarder écouter dessiner cuisiner nettoyer calculer raconter apprendre comprendre attendre répondre entendre conduire produire choisir grandir remplir réussir rougir nourrir souffrir cueillir recevoir pouvoir vouloir devoir savoir valoir admirer avancer reculer acheter appeler changer compter décider oublier réparer répéter visiter habiter ajouter enlever montrer tourner toucher trouver apporter préparer inventer observer partager déplacer accepter refuser`.split(/\s+/);
+const normaliser = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z]/g,'');
+// Équation provisoire : modifier cette fonction pour changer le codage.
+function perturber(lettre, ligne, colonne) {
+  const x = lettre.charCodeAt(0)-65;
+  const y = (x+3)%26;
+  return String.fromCharCode(65+y);
+}
+const $=id=>document.getElementById(id);
+let mots=[], cases=[];
+function nouvelleGrille(){
+ const n=Number($('length').value), r=Number($('rows').value);
+ const liste=[...new Set(dictionnaire.map(normaliser))].filter(v=>v.length===n);
+ if(liste.length<r){$('score').textContent='Pas assez de verbes : '+liste.length+' disponibles.';return;}
+ for(let i=liste.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[liste[i],liste[j]]=[liste[j],liste[i]];}
+ mots=liste.slice(0,r);cases=[];$('grid').replaceChildren();$('grid').style.setProperty('--n',n);$('score').textContent='';
+ mots.forEach((mot,i)=>{
+ const bloc=document.createElement('div');bloc.className='word';
+ const code=document.createElement('div');code.className='line';
+ const reponse=document.createElement('div');reponse.className='line';
+ const ligne=[];
+ [...mot].forEach((lettre,j)=>{
+ const c=document.createElement('div');c.className='code';c.textContent=perturber(lettre,i,j);code.append(c);
+ const input=document.createElement('input');input.type='text';input.autocomplete='off';input.setAttribute('autocapitalize','characters');input.setAttribute('aria-label',`Verbe ${i+1}, lettre ${j+1}`);
+ input.addEventListener('input',()=>{const v=normaliser(input.value);input.value=v.slice(0,1);input.className='';$('score').textContent='';if(v){const suivant=ligne[j+1]||cases[i+1]?.[0];suivant?.focus();}});
+ input.addEventListener('keydown',e=>{if(e.key==='Backspace'&&!input.value){(ligne[j-1]||cases[i-1]?.[n-1])?.focus();}});
+ ligne.push(input);reponse.append(input);
+ });cases.push(ligne);bloc.append(code,reponse);$('grid').append(bloc);
+ });
+}
+$('new').onclick=nouvelleGrille;$('length').onchange=nouvelleGrille;$('rows').onchange=nouvelleGrille;
+$('check').onclick=()=>{let score=0;cases.forEach((ligne,i)=>{let bon=true;ligne.forEach((c,j)=>{const ok=c.value===mots[i][j];c.className=ok?'ok':'bad';bon=bon&&ok;});if(bon)score++;});$('score').textContent=`Score : ${score} / ${mots.length} verbes`;};
+$('clear').onclick=()=>{cases.flat().forEach(c=>{c.value='';c.className='';});$('score').textContent='';cases[0]?.[0]?.focus();};
+$('solution').onclick=()=>{cases.forEach((ligne,i)=>ligne.forEach((c,j)=>{c.value=mots[i][j];c.className='';}));$('score').textContent='Solution affichée';};
+nouvelleGrille();
+</script></body></html>
